@@ -80,7 +80,9 @@ class Database:
             return self._insert(stmt)
         if isinstance(stmt, Select):
             table = self.table(stmt.table)
-            return ["|".join(map(str, row)) for row in plan_select(table, stmt.where)]
+            rows = ["|".join(map(str, row)) for row in plan_select(table, stmt.where)]
+            n = len(rows)
+            return rows + [f"({n} linha{'' if n == 1 else 's'})"]
         raise SQLError("comando não suportado")
 
     def _insert(self, stmt: Insert) -> list[str]:

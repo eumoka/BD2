@@ -29,7 +29,7 @@ INSERT INTO aluno VALUES (1, 20260001);
 BEGIN;
 INSERT INTO aluno VALUES (2, 20260002);
 ROLLBACK;
-SELECT * FROM aluno;   -- 1|20260001
+SELECT * FROM aluno;   -- 1|20260001 e (1 linha)
 ```
 
 Arquivos gerados: `dados.db` (catálogo), `dados.db.<tabela>.heap` (linhas),

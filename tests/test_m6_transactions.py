@@ -33,35 +33,40 @@ class TransactionTests(unittest.TestCase):
             "INSERT INTO aluno VALUES (2, 'bia'); SELECT * FROM aluno; "
             "ROLLBACK; SELECT * FROM aluno;"
         )
-        self.assertEqual(out, ["OK", "OK 1", "OK 1", "1|ana", "2|bia", "OK"])
+        self.assertEqual(
+            out,
+            ["OK", "OK 1", "OK 1", "1|ana", "2|bia", "(2 linhas)", "OK", "(0 linhas)"],
+        )
 
     def test_rollback_also_undoes_the_index(self):
         self.db.run("BEGIN; INSERT INTO aluno VALUES (1, 'ana'); ROLLBACK;")
         self.assertIsNone(self.db.table("aluno").index.search(1))
         # a chave voltou a ficar livre
         self.assertEqual(self.db.run("INSERT INTO aluno VALUES (1, 'zed');"), ["OK 1"])
-        self.assertEqual(self.db.run("SELECT * FROM aluno WHERE id = 1;"), ["1|zed"])
+        self.assertEqual(
+            self.db.run("SELECT * FROM aluno WHERE id = 1;"), ["1|zed", "(1 linha)"]
+        )
 
     def test_commit_persists_after_reopen(self):
         self.db.run("BEGIN; INSERT INTO aluno VALUES (1, 'ana'); COMMIT;")
         self.reopen()
-        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["1|ana"])
+        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["1|ana", "(1 linha)"])
 
     def test_autocommit_outside_transaction(self):
         self.db.run("INSERT INTO aluno VALUES (1, 'ana');")
         self.assertFalse(self.db.tx.in_transaction)
         self.reopen()
-        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["1|ana"])
+        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["1|ana", "(1 linha)"])
 
     def test_rollback_only_undoes_current_transaction(self):
         self.db.run("INSERT INTO aluno VALUES (1, 'ana');")
         self.db.run("BEGIN; INSERT INTO aluno VALUES (2, 'bia'); ROLLBACK;")
-        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["1|ana"])
+        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["1|ana", "(1 linha)"])
 
     def test_open_transaction_is_rolled_back_on_close(self):
         self.db.run("BEGIN; INSERT INTO aluno VALUES (1, 'ana');")
         self.reopen()
-        self.assertEqual(self.db.run("SELECT * FROM aluno;"), [])
+        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["(0 linhas)"])
 
     def test_state_errors(self):
         self.assertEqual(self.db.run("COMMIT;"), ["ERRO: não há transação ativa"])
@@ -83,7 +88,7 @@ class TransactionTests(unittest.TestCase):
             "INSERT INTO aluno VALUES (2, 'bia'); COMMIT; SELECT * FROM aluno;"
         )
         self.assertEqual(out[2], "ERRO: chave duplicada: 1")
-        self.assertEqual(out[-2:], ["1|ana", "2|bia"])
+        self.assertEqual(out[-3:], ["1|ana", "2|bia", "(2 linhas)"])
 
     def test_log_has_before_and_after_values(self):
         self.db.run("BEGIN; INSERT INTO aluno VALUES (1, 'ana'); COMMIT;")
@@ -111,7 +116,7 @@ class TransactionTests(unittest.TestCase):
         for i in range(1000):
             self.db.run(f"INSERT INTO aluno VALUES ({i}, 'n');")
         self.db.run("ROLLBACK;")
-        self.assertEqual(self.db.run("SELECT * FROM aluno;"), [])
+        self.assertEqual(self.db.run("SELECT * FROM aluno;"), ["(0 linhas)"])
         self.assertEqual(list(self.db.table("aluno").index), [])
 
 
@@ -133,9 +138,9 @@ class CommandLineTests(unittest.TestCase):
                 "INSERT INTO aluno VALUES (1, 20260001);\n"
                 "SELECT * FROM aluno;\n",
             )
-            self.assertEqual(out, ["OK", "OK 1", "1|20260001"])
+            self.assertEqual(out, ["OK", "OK 1", "1|20260001", "(1 linha)"])
             self.assertEqual(
-                self.run_cli(path, "SELECT * FROM aluno;"), ["1|20260001"]
+                self.run_cli(path, "SELECT * FROM aluno;"), ["1|20260001", "(1 linha)"]
             )
 
     def test_missing_table_refused(self):

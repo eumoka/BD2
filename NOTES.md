@@ -1,7 +1,12 @@
 # NOTES: decisões e como cada módulo funciona
 
-Rascunho de estudo. Reescreva com as suas palavras antes de entregar: na
-apresentação e nas perguntas individuais você precisa explicar tudo isto sem olhar.
+## Decisão de projeto mais difícil: como desfazer no ROLLBACK
+
+A parte mais difícil foi decidir como o `ROLLBACK` desfaz uma transação. Havia duas
+opções: ler o log do disco ou usar uma lista guardada na memória. Escolhi a lista em
+memória, porque o minidb roda uma transação por vez e assim é mais simples. O que
+fica de fora é a recuperação depois de uma queda, porque a lista se perde (isso é o
+tópico 3).
 
 ## Visão geral da arquitetura (de baixo para cima)
 
