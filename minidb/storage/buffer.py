@@ -1,5 +1,6 @@
 """M2: cache de páginas com pin/unpin, página suja e substituição LRU."""
 from collections import OrderedDict
+from contextlib import contextmanager
 
 from .disk import DiskManager
 from .page import Page
@@ -56,6 +57,24 @@ class BufferPool:
         frame.pin_count = 1
         self._frames[page_id] = frame
         return frame.page
+
+    @contextmanager
+    def use(self, page_id: int, dirty: bool = False):
+        """with pool.use(id) as page: ... fixa a página e solta ao sair do bloco."""
+        page = self.fetch_page(page_id)
+        try:
+            yield page
+        finally:
+            self.unpin_page(page_id, dirty)
+
+    @contextmanager
+    def create(self):
+        """Como use(), mas aloca uma página nova (já marcada como suja)."""
+        page = self.new_page()
+        try:
+            yield page
+        finally:
+            self.unpin_page(page.page_id, dirty=True)
 
     def unpin_page(self, page_id: int, dirty: bool = False) -> None:
         frame = self._frames[page_id]
