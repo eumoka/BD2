@@ -121,7 +121,8 @@ Ao reabrir, a ordem vem da meta.
 - Nós são desserializados inteiros a cada acesso (simples, mais lento).
 - `check_invariants()` verifica ordem, limites do pai, profundidade única e o
   encadeamento das folhas; é a principal rede de segurança dos testes.
-- Remoção **não** implementada (é o tópico 4).
+- `delete` é só a remoção simples da chave na folha (entrou com o M6, para o
+  `ROLLBACK`). Fusão e redistribuição de nós **não** existem (é o tópico 4).
 
 ---
 
